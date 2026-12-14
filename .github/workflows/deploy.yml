@@ -1,0 +1,83 @@
+name: Deploy to GitHub Pages
+
+on:
+  push:
+    branches: ["main"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: "pages"
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v6
+        with:
+          node-version: "24"
+          package-manager-cache: false
+
+      - name: Install dependencies
+        run: npm install --legacy-peer-deps
+
+      - name: Setup Pages
+        uses: actions/configure-pages@v6
+
+      - name: Build
+        run: npx vite build --base=/Emotion1/
+
+      - name: Fix root-relative asset paths
+        run: |
+          node --input-type=module <<'EOF'
+          import fs from 'fs';
+          import path from 'path';
+
+          const repoBase = '/Emotion1';
+          const distDir = path.resolve('dist');
+          const exts = new Set(['.html', '.js', '.css', '.json']);
+
+          function walk(dir) {
+            for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+              const fullPath = path.join(dir, entry.name);
+              if (entry.isDirectory()) {
+                walk(fullPath);
+              } else if (exts.has(path.extname(entry.name))) {
+                const content = fs.readFileSync(fullPath, 'utf8');
+                const updated = content.replace(
+                  /(["'`(\s=:,])\/src\/assets\//g,
+                  `$1${repoBase}/src/assets/`
+                );
+                if (updated !== content) {
+                  fs.writeFileSync(fullPath, updated, 'utf8');
+                  console.log(`Updated asset paths in: ${fullPath}`);
+                }
+              }
+            }
+          }
+
+          if (fs.existsSync(distDir)) {
+            walk(distDir);
+          }
+          EOF
+
+      - name: Upload artifact
+        uses: actions/upload-pages-artifact@v5
+        with:
+          path: ./dist
+
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v5
