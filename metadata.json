@@ -1,0 +1,6 @@
+{
+  "name": "Emotion Class Studio",
+  "description": "An interactive 3 to 5 minute classroom emotion quiz video tool for young English learners featuring fixed illustrations, a 10-second countdown, and voice narration.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
